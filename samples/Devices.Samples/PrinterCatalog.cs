@@ -1,22 +1,32 @@
 ﻿using AdaptArch.Devices.Printing;
 using AdaptArch.Devices.Samples.Contracts;
+using Microsoft.Extensions.Logging;
 
 namespace AdaptArch.Devices.Samples;
 
 // One discovery serves every request, as one discovery served the whole console menu. A
-// browse costs 30 seconds and a subnet probe costs minutes, so neither runs again until
-// the person asks for it.
+// browse costs up to 90 seconds and a subnet probe costs minutes, so neither runs again
+// until the person asks for it.
 internal sealed class PrinterCatalog
 {
+    // The slow part of a browse is the network and not the spooler: a printer that accepts
+    // a TLS connection and then fails the handshake costs four probes with a timeout each.
+    // A cap that trips discards every source, the queues of the local spooler included, so
+    // it is set well past what an office network needs.
+    private static readonly TimeSpan BrowseBudget = TimeSpan.FromSeconds(90);
+
     private readonly IPrinterManager _manager;
+    private readonly ILogger<PrinterCatalog> _logger;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private IReadOnlyList<PrinterDevice> _devices = [];
     private bool _discovered;
 
-    public PrinterCatalog(IPrinterManager manager)
+    public PrinterCatalog(IPrinterManager manager, ILogger<PrinterCatalog> logger)
     {
         ArgumentNullException.ThrowIfNull(manager);
+        ArgumentNullException.ThrowIfNull(logger);
         _manager = manager;
+        _logger = logger;
     }
 
     // The last result, or a first discovery. Two browsers that press Refresh together must
@@ -55,47 +65,55 @@ internal sealed class PrinterCatalog
 
     // Both reads are opt-in because each costs one request per channel. They are what
     // merges the channels of one printer and fills in its capabilities.
-    private async Task<IReadOnlyList<PrinterDevice>> BrowseAsync(CancellationToken cancellationToken)
+    private Task<IReadOnlyList<PrinterDevice>> BrowseAsync(CancellationToken cancellationToken) =>
+        DiscoverWithinAsync(new() { ReadIdentity = true, ReadCapabilities = true }, BrowseBudget, "browse", cancellationToken);
+
+    // Nothing advertised itself, so probe every local address on TCP port 9100.
+    private Task<IReadOnlyList<PrinterDevice>> ProbeAsync(CancellationToken cancellationToken) =>
+        DiscoverWithinAsync(
+            new()
+            {
+                // The caller that falls back here already browsed and found nothing.
+                IncludeMdns = false,
+                IncludeSpooler = false,
+                Probe = new NetworkPrinterDiscoveryOptions
+                {
+                    Hosts = NetworkPrinterDiscoveryOptions.LocalSubnetHosts(),
+                    ConnectTimeout = TimeSpan.FromMilliseconds(500),
+                    MaxDegreeOfParallelism = 64,
+                },
+                ReadIdentity = true,
+                ReadCapabilities = true,
+            },
+            TimeSpan.FromMinutes(2),
+            "subnet probe",
+            cancellationToken);
+
+    // A cap that trips throws away what every source found, so it is logged: an empty list
+    // otherwise reads as "nothing answered".
+    private async Task<IReadOnlyList<PrinterDevice>> DiscoverWithinAsync(
+        PrinterManagerOptions options,
+        TimeSpan budget,
+        string what,
+        CancellationToken cancellationToken)
     {
         using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeoutSource.CancelAfter(TimeSpan.FromSeconds(30));
-        PrinterManagerOptions options = new() { ReadIdentity = true, ReadCapabilities = true };
+        timeoutSource.CancelAfter(budget);
         try
         {
             return await _manager.DiscoverAsync(options, timeoutSource.Token).ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is PrinterDiscoveryException or OperationCanceledException)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             return [];
         }
-    }
-
-    // Nothing advertised itself, so probe every local address on TCP port 9100.
-    private async Task<IReadOnlyList<PrinterDevice>> ProbeAsync(CancellationToken cancellationToken)
-    {
-        using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeoutSource.CancelAfter(TimeSpan.FromMinutes(2));
-        PrinterManagerOptions options = new()
-        {
-            // The caller that falls back here already browsed and found nothing.
-            IncludeMdns = false,
-            IncludeSpooler = false,
-            Probe = new NetworkPrinterDiscoveryOptions
-            {
-                Hosts = NetworkPrinterDiscoveryOptions.LocalSubnetHosts(),
-                ConnectTimeout = TimeSpan.FromMilliseconds(500),
-                MaxDegreeOfParallelism = 64,
-            },
-            ReadIdentity = true,
-            ReadCapabilities = true,
-        };
-
-        try
-        {
-            return await _manager.DiscoverAsync(options, timeoutSource.Token).ConfigureAwait(false);
-        }
         catch (Exception exception) when (exception is PrinterDiscoveryException or OperationCanceledException)
         {
+            _logger.LogWarning(
+                "The {What} stopped after {Seconds} s and nothing it found is listed: {Reason}",
+                what,
+                budget.TotalSeconds,
+                exception.Message);
             return [];
         }
     }

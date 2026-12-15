@@ -40,6 +40,9 @@ internal static class IppFailureMapping
     public static InvalidDataException ToMalformedResponse(Uri uri, Exception exception) =>
         new($"The IPP response from '{uri}' is malformed.", exception);
 
+    public static InvalidDataException ToMalformedRequest(Uri uri, Exception exception) =>
+        new($"The IPP request to '{uri}' is malformed.", exception);
+
     // Only the concrete IppResponseMessage exposes the status code.
     public static int? StatusCodeOf(IIppResponseMessage? response) =>
         response is IppResponseMessage typed ? (int)typed.StatusCode : null;

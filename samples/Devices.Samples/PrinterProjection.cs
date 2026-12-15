@@ -30,7 +30,7 @@ internal static class PrinterProjection
         return new DeviceDto(
             device.Id.ToString(),
             device.Key.Value,
-            details.Name,
+            Name(device),
             Summary(device),
             details.Manufacturer,
             details.Model,
@@ -41,6 +41,15 @@ internal static class PrinterProjection
             details.CommandSets,
             channels);
     }
+
+    // A queue reports its driver as the name, so every driverless queue of a machine reads
+    // "HP Printer, driverless, 2.1.1" and there is no telling them apart. The queue is what
+    // a person calls that printer, and it is the name Windows reports. A printer that has
+    // more than the queue keeps the name the device reported.
+    private static string Name(PrinterDevice device) =>
+        device.Channels.Count == 1 && device.Channels[0].Endpoint is SpoolerPrinterEndpoint queue
+            ? queue.Name
+            : device.Details.Name;
 
     // One line for each printer: enough to select it, and to see what it can do.
     private static string Summary(PrinterDevice device)

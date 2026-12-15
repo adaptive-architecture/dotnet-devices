@@ -287,6 +287,10 @@ public sealed class PrintOptions
     /// <summary>
     /// Gets or sets the human-readable job name shown in print queues.
     /// </summary>
+    /// <remarks>
+    /// An IPP printer and a CUPS queue take at most 255 octets, so a longer name is cut to
+    /// that on the way out and the clipped name is what the queue shows.
+    /// </remarks>
     public string? JobName { get; set; }
 
     /// <summary>

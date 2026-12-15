@@ -203,6 +203,22 @@ public class MdnsPrinterDiscoveryTests
         Assert.Empty(printers);
     }
 
+    // RFC 2782: a port of 0 means the service is not available. One such instance must
+    // not fail the whole browse.
+    [Fact]
+    public async Task DiscoverAsync_ServiceRecordWithPortZero_IsSkipped()
+    {
+        FakeUdpChannel channel = new(
+            MdnsResponses.Printer("Unavailable", MdnsPrinterDiscoveryOptions.IppServiceType, "gone.local", 0, "192.168.1.59", []),
+            MdnsResponses.Printer("Good", MdnsPrinterDiscoveryOptions.IppServiceType, "good.local", 631, "192.168.1.55", []));
+        MdnsPrinterDiscovery discovery = new(new FakeMdnsChannelFactory(channel));
+
+        var printers = await discovery
+            .DiscoverAsync(NewOptions(), TestContext.Current.CancellationToken);
+
+        Assert.Equal("192.168.1.55", Assert.Single(printers).Id.Authority);
+    }
+
     [Fact]
     public async Task DiscoverAsync_MalformedAnswer_IsIgnored()
     {

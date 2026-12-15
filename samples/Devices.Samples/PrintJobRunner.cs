@@ -117,6 +117,12 @@ internal sealed class PrintJobRunner
         {
             failure = "Nothing was sent: the printer did not take the job in two minutes.";
         }
+        catch (Exception exception)
+        {
+            // This runner never throws: an exception here would end the stream and lose
+            // the rest of the set with the reason the page never got to show.
+            failure = $"Nothing was sent: {exception.Message}";
+        }
 
         if (failure is not null)
         {
@@ -315,7 +321,9 @@ internal sealed class PrintJobRunner
         try
         {
             contentType = job.ContentType ?? SampleHelpers.GetContentType(job.File);
-            options = (job.Options ?? new PrintOptionsDto()).ToOptions($"{job.File} — {job.Description}");
+            // The description is for the log. A job name shows in the queue window and an
+            // IPP printer takes 255 octets of it, which a sentence overruns.
+            options = (job.Options ?? new PrintOptionsDto()).ToOptions(job.File);
         }
         catch (Exception exception) when (exception is NotSupportedException or FormatException)
         {

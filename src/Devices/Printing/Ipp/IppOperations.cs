@@ -70,7 +70,8 @@ internal sealed class IppOperations
         }
         catch (IppRequestException exception)
         {
-            throw Fail(IppFailureMapping.ToMalformedResponse(uri, exception));
+            // SharpIpp refused what this side built, before anything reached the wire.
+            throw Fail(IppFailureMapping.ToMalformedRequest(uri, exception));
         }
     }
 

@@ -60,6 +60,29 @@ public class IppOperationsTests
     }
 
     [Fact]
+    public async Task SendAsync_ARequestSharpIppRefusesBeforeSending_NamesTheRequest()
+    {
+        IppOperations operations = new(new IppContext(new HttpClient(new IppMessages.StubHandler(_ => IppMessages.Ok([])))), Printer, "Cancel-Job");
+        CancelJobRequest request = new()
+        {
+            OperationAttributes = new()
+            {
+                PrinterUri = Printer,
+                JobId = 1,
+                RequestingUserName = new string('x', 300),
+            },
+        };
+
+        var error = await Assert.ThrowsAsync<InvalidDataException>(() => operations.SendAsync(
+            (client, message, token) => client.CancelJobAsync(message, token),
+            request,
+            TestContext.Current.CancellationToken));
+
+        Assert.Contains("request to", error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("response from", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task SendAsync_NamesTheNoResponseCaseInsteadOfAnEmptyStatusCode()
     {
         // A refused connection reports no HttpStatusCode, so the message must not format

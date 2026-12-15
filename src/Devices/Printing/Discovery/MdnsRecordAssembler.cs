@@ -195,9 +195,9 @@ internal static class MdnsRecordAssembler
         Dictionary<string, IPAddress> addresses)
     {
         var instance = pointer.DomainName;
-        if (!services.TryGetValue(Key(instance), out var service))
+        if (!services.TryGetValue(Key(instance), out var service) || service.Port == 0)
         {
-            // Without an SRV record there is no port, so the printer is not addressable.
+            // Without an SRV record, or with RFC 2782's port 0, the printer is not addressable.
             return;
         }
 

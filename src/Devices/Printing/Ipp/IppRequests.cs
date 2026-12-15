@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using System.Runtime.InteropServices;
+using System.Text;
 using AdaptArch.Devices.Printing.Spooler;
 using SharpIpp;
 using SharpIpp.Models.Requests;
@@ -13,6 +14,10 @@ internal static class IppRequests
 {
     private const string ReadAttributesOperation = "Get-Printer-Attributes";
 
+    // RFC 8011 caps a nameWithoutLanguage attribute at 255 octets, and SharpIpp refuses a
+    // request that carries more before it sends anything.
+    private const int MaxNameOctets = 255;
+
     public static async Task<PrintJobInfo> SubmitAsync(
         IppContext context,
         Uri uri,
@@ -25,6 +30,9 @@ internal static class IppRequests
             ? new MemoryStream(segment.Array!, segment.Offset, segment.Count, false)
             : new MemoryStream(payload.Data.ToArray(), false);
         UploadCountingStream document = new(buffer);
+        // A job name is the label the queue window shows, not the sheet, so a caller that
+        // passed a sentence gets the part that fits instead of a job that cannot be sent.
+        var jobName = ClampName(options?.JobName);
         PrintJobRequest request = new()
         {
             Document = document,
@@ -32,8 +40,8 @@ internal static class IppRequests
             {
                 PrinterUri = uri,
                 DocumentFormat = new DocumentFormat(documentFormat, true),
-                JobName = options?.JobName,
-                RequestingUserName = PrintOptions.EffectiveUserName(options?.RequestingUserName),
+                JobName = jobName,
+                RequestingUserName = ClampName(PrintOptions.EffectiveUserName(options?.RequestingUserName)),
             },
             JobTemplateAttributes = IppJobTemplateMapper.Map(options),
         };
@@ -81,7 +89,7 @@ internal static class IppRequests
         var reasons = StateReasons.Read(job.JobStateReasons);
         return new PrintJobInfo(job.JobId.ToString(CultureInfo.InvariantCulture), printerId, IppJobStateMapper.Map(job.JobState))
         {
-            JobName = options?.JobName,
+            JobName = jobName,
             ConverterUsed = submission.ConverterUsed,
             SubmittedContentType = documentFormat,
             DroppedOptionDetails = dropped,
@@ -372,6 +380,31 @@ internal static class IppRequests
         "operations-supported",
         "job-hold-until-supported",
     ];
+
+    // Cut at a rune boundary so the clipped name stays valid text and never splits a
+    // surrogate pair or a multi-octet character.
+    private static string? ClampName(string? value)
+    {
+        if (String.IsNullOrEmpty(value) || Encoding.UTF8.GetByteCount(value) <= MaxNameOctets)
+        {
+            return value;
+        }
+
+        var octets = 0;
+        var length = 0;
+        foreach (var rune in value.EnumerateRunes())
+        {
+            if (octets + rune.Utf8SequenceLength > MaxNameOctets)
+            {
+                break;
+            }
+
+            octets += rune.Utf8SequenceLength;
+            length += rune.Utf16SequenceLength;
+        }
+
+        return value[..length];
+    }
 
     // SharpIppNext models only the attributes of the specifications, so a server extension is
     // added to the encoded request. The same client sends it, which keeps the capture of the
