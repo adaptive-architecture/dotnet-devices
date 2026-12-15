@@ -24,9 +24,7 @@ internal static class IppJobMapper
         "date-time-at-completed",
     ];
 
-    // "job-impressions" is integer(0:MAX), so a negative count is not one. A printer that
-    // answers the attribute out of band — 'unknown' on a job it failed before the first
-    // page — reaches this mapping as Int32.MinValue, which then reads as a page total.
+    // "job-impressions" is integer(0:MAX), so a negative count is not one.
     private static int? Impressions(int? value) => value >= 0 ? value : null;
 
     // Returns null for a job without job-id: it can be neither tracked nor cancelled.
@@ -37,35 +35,35 @@ internal static class IppJobMapper
         int index = 0,
         IReadOnlyList<IppAttributeSnapshot>? rawAttributes = null)
     {
-        if (attributes.JobId is not int numericId)
+        if (attributes.JobId.OrNull() is not int numericId)
         {
             return null;
         }
 
-        var reasons = StateReasons.Read(attributes.JobStateReasons);
-        PrintJobInfo job = new(numericId.ToString(CultureInfo.InvariantCulture), id, IppJobStateMapper.Map(attributes.JobState))
+        var reasons = StateReasons.Read(attributes.JobStateReasons.OrNull());
+        PrintJobInfo job = new(numericId.ToString(CultureInfo.InvariantCulture), id, IppJobStateMapper.Map(attributes.JobState.OrNull()))
         {
-            JobName = attributes.JobName,
-            ImpressionsCompleted = Impressions(attributes.JobImpressionsCompleted),
-            TotalImpressions = Impressions(attributes.JobImpressions),
+            JobName = attributes.JobName.OrNull(),
+            ImpressionsCompleted = Impressions(attributes.JobImpressionsCompleted.OrNull()),
+            TotalImpressions = Impressions(attributes.JobImpressions.OrNull()),
             Detail = StateReasons.Join(reasons),
             StateReasons = reasons,
-            StateMessage = IppStatusMapper.Trim(attributes.JobStateMessage),
+            StateMessage = IppStatusMapper.Trim(attributes.JobStateMessage.OrNull()),
 
             // SharpIppNext does not model job-printer-state-message, which is where CUPS
             // puts the text of its own log. That text is what names a cause the state
             // reasons cannot say, so it is read from the raw answer.
             PrinterStateMessage = IppRawAttributes.ReadJobText(raw, index, "job-printer-state-message"),
-            DetailedStatusMessages = IppStatusMapper.Messages(attributes.JobDetailedStatusMessages),
+            DetailedStatusMessages = IppStatusMapper.Messages(attributes.JobDetailedStatusMessages.OrNull()),
             RawAttributes = rawAttributes ?? [],
         };
 
-        if (attributes.DateTimeAtCreation is DateTimeOffset created)
+        if (attributes.DateTimeAtCreation.OrNull() is DateTimeOffset created)
         {
             job.CreatedAt = created;
         }
 
-        job.CompletedAt = attributes.DateTimeAtCompleted;
+        job.CompletedAt = attributes.DateTimeAtCompleted.OrNull();
 
         return job;
     }

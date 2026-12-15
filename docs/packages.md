@@ -6,7 +6,7 @@
 
 | Package | Description |
 | :--- | :--- |
-| `AdaptArch.Devices` | Core cross-platform device abstractions (printers, scanners, peripherals). Four reviewed runtime dependencies, listed below. |
+| `AdaptArch.Devices` | Core cross-platform device abstractions (printers, scanners, peripherals). Three reviewed runtime dependencies, listed below. |
 | `AdaptArch.Devices.DependencyInjection` | `Microsoft.Extensions.DependencyInjection` registrations for `AdaptArch.Devices` (`AddDevices`, `AddPrinters`). |
 | `AdaptArch.Devices.Pdfium` | Cross-platform PDF rasterization for `AdaptArch.Devices`, on PDFium. One reviewed runtime dependency, which brings native libraries; see the exception below. |
 | `AdaptArch.Devices.Windows` | Windows-only extensions for `AdaptArch.Devices`: spooler PDF rendering through the in-box engine. No runtime NuGet dependency of its own. |
@@ -24,12 +24,11 @@ Approved dependencies of `AdaptArch.Devices`:
 
 | Package | Licence | Transitive deps | Why it was approved |
 | :--- | :--- | :--- | :--- |
-| `SharpIppNext` | MIT | None on `net10.0` | A complete IPP 1.1 implementation. It replaces a hand-written IPP encoder and decoder, states native AOT support with zero reflection, and opens the way to job submission. |
-| `Lextm.SharpSnmpLib` | MIT | None | A maintained SNMP implementation. It replaces a hand-written BER encoder and decoder. Taken at `13.0.0-beta.3`; see the exception below. |
+| `SharpIppNext` | MIT | None on `net11.0` | A complete IPP 1.1 implementation. It replaces a hand-written IPP encoder and decoder, states native AOT support with zero reflection, and opens the way to job submission. |
+| `Lextm.SharpSnmpLib` | MIT | None | A maintained SNMP implementation. It replaces a hand-written BER encoder and decoder. Taken at `13.0.0-beta.4`; see the exception below. |
 | `Makaretu.Dns.New` | MIT | None | A DNS data model with a wire-format reader and writer. It replaces a hand-written DNS codec, including the name decompression that was the highest risk in the mDNS browse. |
-| `Microsoft.Extensions.Logging.Abstractions` | MIT | `Microsoft.Extensions.DependencyInjection.Abstractions` | The logging seam of .NET. Approved in [issue 10](https://github.com/adaptive-architecture/dotnet-devices/issues/10): a stopped print job could not be diagnosed, because the library wrote no log at all. Microsoft maintains it, it supports `net10.0`, and its `LoggerMessage` source generator uses no reflection, so the package stays trim-safe and AOT-safe. It is an abstraction package, not an implementation: an application that registers no logger pays for `NullLogger` only. |
 
-The first three libraries are not exposed in the public API surface: each one stays behind a
+None of them is exposed in the public API surface: each one stays behind a
 client class, so any of them can be replaced without a breaking change.
 
 Approved dependencies of `AdaptArch.Devices.Pdfium`:
@@ -42,12 +41,18 @@ Nothing of `PDFiumCore` reaches the public API surface of `AdaptArch.Devices.Pdf
 one `internal` converter behind `PdfiumPrinting.PdfConverter`, which is an
 `IPrintPayloadConverter` and nothing more. The core package is unchanged by it.
 
+The logging seam, `Microsoft.Extensions.Logging.Abstractions`, is no package: since .NET 11
+it ships in the shared framework, and NuGet rejects a reference to it (NU1510). It was approved
+as a package in [issue 10](https://github.com/adaptive-architecture/dotnet-devices/issues/10):
+a stopped print job could not be diagnosed, because the library wrote no log at all. Its
+`LoggerMessage` source generator uses no reflection, so the library stays trim-safe and AOT-safe.
+
 ### Approved exception: the logging abstraction is in the public API
 
 `Microsoft.Extensions.Logging.Abstractions` breaks the rule above, on purpose. The
 `LoggerFactory` members of `IppTransportOptions`, of `PrinterManagerOptions` and of each
 printing type a caller can build by itself are all `ILoggerFactory`, and they are the only
-members of this library that name a type of the package. The reason is that `ILoggerFactory`
+members of this library that name a type of that assembly. The reason is that `ILoggerFactory`
 **is** the seam a .NET application
 already holds. A wrapper of our own would make every consumer write an adapter to give the
 library the logger it already has, which is the cost this dependency was taken to remove.
@@ -96,7 +101,7 @@ PDF on the Windows spooler renders with `Windows.Data.Pdf`, which only a `-windo
 target can see. Referencing the Windows SDK targeting pack from the cross-platform
 core is not supported (restore fails with NU1213, and suppressing that warning was
 rejected), so the renderer lives in `AdaptArch.Devices.Windows`
-(`net10.0-windows10.0.19041.0`) instead. That package brings no runtime NuGet
+(`net11.0-windows10.0.19041.0`) instead. That package brings no runtime NuGet
 dependency of its own: the `-windows` TFM resolves the SDK projection implicitly,
 and the calls only run on Windows 10 and later, where the engine ships in-box. The
 core package keeps no Windows SDK reference and takes no Windows dependency; the Windows
@@ -151,7 +156,7 @@ Raster, byte for byte the same as the ordinary build, on `linux-x64`. No `IL2xxx
 
 ### Approved exception: a prerelease SNMP dependency
 
-`Lextm.SharpSnmpLib` is taken at **`13.0.0-beta.3`**, a prerelease. This is a deliberate
+`Lextm.SharpSnmpLib` is taken at **`13.0.0-beta.4`**, a prerelease. This is a deliberate
 exception, approved because version 12 cannot meet the trim and AOT test above:
 
 - Version 12.5.7 marks every send and parse path with `RequiresUnreferencedCode`

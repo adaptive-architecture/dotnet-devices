@@ -43,7 +43,7 @@ docfx page is added, removed or renamed, update `docfx/llm.txt` and the map in `
   dependency, but **every new dependency needs explicit review and sign-off before you add it**.
   Do not add one to make a task easier. Judge a candidate against all of:
   a licence compatible with Apache 2.0; no transitive dependencies, or a short chain with a
-  stated reason; active maintenance; `net10.0` support; and trim and native-AOT compatibility,
+  stated reason; active maintenance; `net11.0` support; and trim and native-AOT compatibility,
   because `src/` sets `IsAotCompatible` and treats warnings as errors. Prefer the framework
   (`System.*`) to a package, and prefer no dependency to a thin wrapper over one call.
   Record each approved dependency and its reason in [docs/packages.md](docs/packages.md).

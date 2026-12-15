@@ -1,7 +1,4 @@
-﻿using DotNetSnmp.Asn1.Serialization;
-using DotNetSnmp.Asn1.SyntaxObjects;
-using DotNetSnmp.Common.Definitions;
-using Lextm.SharpSnmpLib;
+﻿using Lextm.SharpSnmpLib;
 using Lextm.SharpSnmpLib.Messaging;
 using Lextm.SharpSnmpLib.Security;
 
@@ -79,15 +76,16 @@ internal static class SnmpMessages
             throw new InvalidDataException("The SNMP response holds no protocol data unit.");
         }
 
-        if (pdu.ErrorStatus == ErrorCode.TooBig)
+        var errorStatus = pdu.ErrorStatus.ToErrorCode();
+        if (errorStatus == ErrorCode.TooBig)
         {
             throw new SnmpTooBigException();
         }
 
-        if (pdu.ErrorStatus != ErrorCode.NoError)
+        if (errorStatus != ErrorCode.NoError)
         {
             throw new InvalidOperationException(
-                $"The SNMP agent at '{host}' reported error status {pdu.ErrorStatus} at index {pdu.ErrorIndex}.");
+                $"The SNMP agent at '{host}' reported error status {errorStatus} at index {pdu.ErrorIndex}.");
         }
 
         // A collection expression over the variable list emits a compiler wrapper type

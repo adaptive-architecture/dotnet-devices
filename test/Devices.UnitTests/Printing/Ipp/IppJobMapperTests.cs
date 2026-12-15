@@ -32,7 +32,7 @@ public class IppJobMapperTests
             JobState = JobState.Processing,
             JobImpressions = 10,
             JobImpressionsCompleted = 4,
-            JobStateReasons = [],
+            JobStateReasons = Array.Empty<JobStateReason>(),
         };
 
         var job = IppJobMapper.Map(PrinterId.ForRaw("printer.local"), attributes);
@@ -45,9 +45,7 @@ public class IppJobMapperTests
         Assert.Equal(10, job.TotalImpressions);
     }
 
-    // "job-impressions" is integer(0:MAX). A printer that answers it out of band on a job
-    // it failed before the first page reaches the mapping as Int32.MinValue, and a page
-    // total of -2147483648 then reads back to the caller.
+    // "job-impressions" is integer(0:MAX), so a negative count is not one.
     [Theory]
     [InlineData(Int32.MinValue)]
     [InlineData(-1)]
@@ -59,7 +57,27 @@ public class IppJobMapperTests
             JobState = JobState.Aborted,
             JobImpressions = impressions,
             JobImpressionsCompleted = impressions,
-            JobStateReasons = [],
+            JobStateReasons = Array.Empty<JobStateReason>(),
+        };
+
+        var job = IppJobMapper.Map(PrinterId.ForRaw("printer.local"), attributes);
+
+        Assert.NotNull(job);
+        Assert.Null(job.TotalImpressions);
+        Assert.Null(job.ImpressionsCompleted);
+    }
+
+    // A printer answers "job-impressions" out of band, as 'unknown', on a job it failed
+    // before the first page. That is no count, not a count of zero.
+    [Fact]
+    public void Map_ReadsNoCountFromAnOutOfBandImpression()
+    {
+        JobDescriptionAttributes attributes = new()
+        {
+            JobId = 49,
+            JobState = JobState.Aborted,
+            JobImpressions = NoValue.Instance,
+            JobImpressionsCompleted = NoValue.Instance,
         };
 
         var job = IppJobMapper.Map(PrinterId.ForRaw("printer.local"), attributes);

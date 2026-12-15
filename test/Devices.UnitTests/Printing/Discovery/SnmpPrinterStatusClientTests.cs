@@ -1,7 +1,6 @@
 ﻿using System.Net;
 using System.Net.Sockets;
 using AdaptArch.Devices.Printing;
-using DotNetSnmp.Asn1.SyntaxObjects;
 using Lextm.SharpSnmpLib;
 using Xunit;
 

@@ -39,9 +39,9 @@ internal static class IppRequests
             OperationAttributes = new()
             {
                 PrinterUri = uri,
-                DocumentFormat = new DocumentFormat(documentFormat, true),
-                JobName = jobName,
-                RequestingUserName = ClampName(PrintOptions.EffectiveUserName(options?.RequestingUserName)),
+                DocumentFormat = new DocumentFormat(documentFormat),
+                JobName = jobName.ToIppText(),
+                RequestingUserName = ClampName(PrintOptions.EffectiveUserName(options?.RequestingUserName)).ToIppText(),
             },
             JobTemplateAttributes = IppJobTemplateMapper.Map(options),
         };
@@ -86,7 +86,7 @@ internal static class IppRequests
 
         // A printer may refuse a job in the answer to the submission itself, so the reasons
         // are read here too and not only on a later read of the queue.
-        var reasons = StateReasons.Read(job.JobStateReasons);
+        var reasons = StateReasons.Read(job.JobStateReasons.OrNull());
         return new PrintJobInfo(job.JobId.ToString(CultureInfo.InvariantCulture), printerId, IppJobStateMapper.Map(job.JobState))
         {
             JobName = jobName,
@@ -95,7 +95,7 @@ internal static class IppRequests
             DroppedOptionDetails = dropped,
             Detail = StateReasons.Join(reasons),
             StateReasons = reasons,
-            StateMessage = IppStatusMapper.Trim(job.JobStateMessage),
+            StateMessage = IppStatusMapper.Trim(job.JobStateMessage.OrNull()),
             PrinterStateMessage = IppRawAttributes.ReadJobText(operations.LastRawResponse, 0, "job-printer-state-message"),
             RawAttributes = operations.RawAttributes,
         };
@@ -168,7 +168,7 @@ internal static class IppRequests
     {
         IppOperations operations = new(context, uri, ReadAttributesOperation, printerId);
         var response = await ReadAttributesAsync(operations, uri, ["media-default"], cancellationToken).ConfigureAwait(false);
-        return response.PrinterAttributes?.MediaDefault?.Value;
+        return response.PrinterAttributes?.MediaDefault.OrNull()?.Value;
     }
 
     public static async Task<IReadOnlyList<PrintJobInfo>> GetJobsAsync(IppContext context, Uri uri, PrinterId printerId, CancellationToken cancellationToken)
@@ -268,7 +268,7 @@ internal static class IppRequests
         IppOperations operations = new(context, uri, "Cancel-Job");
         CancelJobRequest request = new()
         {
-            OperationAttributes = new() { PrinterUri = uri, JobId = id, RequestingUserName = requestingUserName },
+            OperationAttributes = new() { PrinterUri = uri, JobId = id, RequestingUserName = requestingUserName.ToIppText() },
         };
 
         try
@@ -309,7 +309,7 @@ internal static class IppRequests
                 // wanted, and a printer that scopes the answer by default would hand two
                 // channels two different views of one queue.
                 MyJobs = false,
-                RequestingUserName = requestingUserName,
+                RequestingUserName = requestingUserName.ToIppText(),
                 RequestedAttributes = IppQueueFingerprintMapper.RequestedAttributes,
             },
         };
@@ -338,8 +338,8 @@ internal static class IppRequests
         IppOperations operations = new(context, uri, ReadAttributesOperation);
         var response = await ReadAttributesAsync(operations, uri, TracerSupportAttributes, cancellationToken).ConfigureAwait(false);
         var attributes = response.PrinterAttributes;
-        var canCreate = attributes?.OperationsSupported?.Contains(IppOperation.CreateJob) ?? false;
-        var canHold = attributes?.JobHoldUntilSupported?.Contains(JobHoldUntil.Indefinite) ?? false;
+        var canCreate = attributes?.OperationsSupported.OrNull()?.Contains(IppOperation.CreateJob) ?? false;
+        var canHold = attributes?.JobHoldUntilSupported.OrNull()?.Contains(JobHoldUntil.Indefinite) ?? false;
         return new QueueTracerSupport(canCreate, canHold);
     }
 
@@ -361,8 +361,8 @@ internal static class IppRequests
             OperationAttributes = new()
             {
                 PrinterUri = uri,
-                JobName = jobName,
-                RequestingUserName = requestingUserName,
+                JobName = jobName.ToIppText(),
+                RequestingUserName = requestingUserName.ToIppText(),
             },
             JobTemplateAttributes = new() { JobHoldUntil = JobHoldUntil.Indefinite },
         };

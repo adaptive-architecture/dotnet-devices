@@ -40,8 +40,8 @@ public class IppJobTemplateMapperTests
         Assert.Equal("iso_a4_210x297mm", template.Media?.Value);
         Assert.Equal("tray-1", template.MediaSource?.Value);
         Assert.Equal("face-down", template.OutputBin?.Value);
-        Assert.Equal(600, template.PrinterResolution?.Width);
-        Assert.Equal(ResolutionUnit.DotsPerInch, template.PrinterResolution?.Units);
+        Assert.Equal(600, template.PrinterResolution.OrNull()?.Width);
+        Assert.Equal(ResolutionUnit.DotsPerInch, template.PrinterResolution.OrNull()?.Units);
         Assert.Equal(IppPrintQuality.High, template.PrintQuality);
         Assert.Equal(2, template.NumberUp);
         Assert.Equal([new IppRange(1, 3), new IppRange(7, 7)], template.PageRanges);
@@ -59,8 +59,8 @@ public class IppJobTemplateMapperTests
         });
 
         Assert.Null(template.Media);
-        Assert.Equal("labels", template.MediaCol?.MediaType?.Value);
-        Assert.Equal("iso_a4_210x297mm", template.MediaCol?.MediaSizeName?.Value);
+        Assert.Equal("labels", template.MediaCol?.Value.MediaType.OrNull()?.Value);
+        Assert.Equal("iso_a4_210x297mm", template.MediaCol?.Value.MediaSizeName.OrNull()?.Value);
     }
 
     [Fact]
@@ -69,8 +69,8 @@ public class IppJobTemplateMapperTests
         var template = IppJobTemplateMapper.Map(new PrintOptions { MediaType = "labels" });
 
         Assert.Null(template.Media);
-        Assert.Equal("labels", template.MediaCol?.MediaType?.Value);
-        Assert.Null(template.MediaCol?.MediaSizeName);
+        Assert.Equal("labels", template.MediaCol?.Value.MediaType.OrNull()?.Value);
+        Assert.Null(template.MediaCol?.Value.MediaSizeName);
     }
 
     [Fact]

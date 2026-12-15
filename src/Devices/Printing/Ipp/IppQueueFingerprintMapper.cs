@@ -28,13 +28,13 @@ internal static class IppQueueFingerprintMapper
     public static PrinterQueueFingerprint? Map(JobDescriptionAttributes attributes)
     {
         ArgumentNullException.ThrowIfNull(attributes);
-        return attributes.JobId is not int id
+        return attributes.JobId.OrNull() is not int id
             ? null
             : new PrinterQueueFingerprint(
                 id,
-                attributes.JobName,
-                attributes.TimeAtCreation,
-                attributes.DateTimeAtCreation,
-                attributes.JobOriginatingUserName);
+                attributes.JobName.OrNull(),
+                attributes.TimeAtCreation.OrNull(),
+                attributes.DateTimeAtCreation.OrNull(),
+                attributes.JobOriginatingUserName.OrNull());
     }
 }
