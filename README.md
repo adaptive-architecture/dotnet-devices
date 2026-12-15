@@ -2,7 +2,7 @@
 Cross-platform .NET library for interacting with hardware devices — printers, scanners, and similar peripherals.
 
 ## Requirements
-- .NET SDK 10.x (`net10.0`, `LangVersion=latest`)
+- .NET SDK 11.x (`net11.0`, `LangVersion=latest`)
 
 ## Status
 [![Sonarcloud Status](https://sonarcloud.io/api/project_badges/measure?project=adaptive-architecture_dotnet-devices&metric=alert_status)](https://sonarcloud.io/dashboard?id=adaptive-architecture_dotnet-devices)

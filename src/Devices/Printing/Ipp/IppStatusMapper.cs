@@ -27,24 +27,24 @@ internal static class IppStatusMapper
         PrinterConnection? connection = null,
         IReadOnlyList<IppAttributeSnapshot>? rawAttributes = null)
     {
-        var state = MapState(attributes?.PrinterState, attributes?.PrinterStateReasons);
-        var reasons = StateReasons.Read(attributes?.PrinterStateReasons);
-        var accepting = attributes?.PrinterIsAcceptingJobs ?? state is not (PrinterStatusState.Paused or PrinterStatusState.Error);
+        var state = MapState(attributes?.PrinterState.OrNull(), attributes?.PrinterStateReasons.OrNull());
+        var reasons = StateReasons.Read(attributes?.PrinterStateReasons.OrNull());
+        var accepting = attributes?.PrinterIsAcceptingJobs.OrNull() ?? state is not (PrinterStatusState.Paused or PrinterStatusState.Error);
 
         PrinterStatus status = new(id, state)
         {
             IsAcceptingJobs = accepting,
             Detail = StateReasons.Join(reasons),
             StateReasons = reasons,
-            StateMessage = Trim(attributes?.PrinterStateMessage),
-            DetailedStatusMessages = Messages(attributes?.PrinterDetailedStatusMessages),
+            StateMessage = Trim(attributes?.PrinterStateMessage.OrNull()),
+            DetailedStatusMessages = Messages(attributes?.PrinterDetailedStatusMessages.OrNull()),
             Connection = connection,
             RawAttributes = rawAttributes ?? [],
             Markers = IppMarkers.Read(raw),
         };
-        PrinterInfo info = new(id, attributes?.PrinterMakeAndModel ?? attributes?.PrinterName ?? id.Authority)
+        PrinterInfo info = new(id, attributes?.PrinterMakeAndModel.OrNull() ?? attributes?.PrinterName.OrNull() ?? id.Authority)
         {
-            Location = attributes?.PrinterLocation,
+            Location = attributes?.PrinterLocation.OrNull(),
         };
         return new IppPrinterDetails(info, status);
     }

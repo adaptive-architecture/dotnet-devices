@@ -163,7 +163,7 @@ internal static class MdnsRecordAssembler
             {
                 texts.TryAdd(Key(record.Name), text);
             }
-            else if (record is AddressRecord address && IsReachable(address.Address))
+            else if (record is Makaretu.Dns.AddressRecord address && IsReachable(address.Address))
             {
                 // Prefer IPv4, because the endpoint is handed to a TCP transport.
                 var key = Key(record.Name);

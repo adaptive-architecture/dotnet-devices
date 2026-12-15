@@ -1,13 +1,11 @@
 ﻿using System.Text;
-using DotNetSnmp.Asn1.Serialization;
-using DotNetSnmp.Asn1.SyntaxObjects;
 using Lextm.SharpSnmpLib;
 
 namespace AdaptArch.Devices.Printing;
 
 /// <summary>
 /// Reads the values that an SNMP agent returns. It turns the data types of
-/// <see cref="IAsnSerializable"/> into the numbers, text and bytes that the Printer MIB rules use.
+/// <see cref="ISnmpData"/> into the numbers, text and bytes that the Printer MIB rules use.
 /// </summary>
 internal static class SnmpValues
 {
@@ -17,7 +15,7 @@ internal static class SnmpValues
     /// </summary>
     /// <param name="data">The value from the agent.</param>
     /// <returns><c>true</c> when there is no value.</returns>
-    public static bool IsAbsent(IAsnSerializable data) =>
+    public static bool IsAbsent(ISnmpData data) =>
         data is null ||
         data.TypeCode == SnmpType.Null ||
         data.TypeCode == SnmpType.NoSuchObject ||
@@ -29,7 +27,7 @@ internal static class SnmpValues
     /// </summary>
     /// <param name="data">The value from the agent.</param>
     /// <returns><c>true</c> when the walk is finished.</returns>
-    public static bool IsEndOfView(IAsnSerializable data) => data is not null && data.TypeCode == SnmpType.EndOfMibView;
+    public static bool IsEndOfView(ISnmpData data) => data is not null && data.TypeCode == SnmpType.EndOfMibView;
 
     /// <summary>
     /// Reads a whole number. A counter that is larger than a signed 64-bit number reports
@@ -37,7 +35,7 @@ internal static class SnmpValues
     /// </summary>
     /// <param name="data">The value from the agent.</param>
     /// <returns>The number, or <c>null</c> when the value is absent or is not a number.</returns>
-    public static long? GetNumber(IAsnSerializable data)
+    public static long? GetNumber(ISnmpData data)
     {
         if (data is Integer32 integer)
         {
@@ -74,7 +72,7 @@ internal static class SnmpValues
     /// </summary>
     /// <param name="data">The value from the agent.</param>
     /// <returns>The text, or <c>null</c> when the value is absent or empty.</returns>
-    public static string? GetText(IAsnSerializable data)
+    public static string? GetText(ISnmpData data)
     {
         if (IsAbsent(data))
         {
@@ -94,5 +92,5 @@ internal static class SnmpValues
     /// </summary>
     /// <param name="data">The value from the agent.</param>
     /// <returns>The bytes, or <c>null</c> when the value is not an octet string.</returns>
-    public static byte[]? GetBytes(IAsnSerializable data) => data is OctetString octets ? octets.Octets : null;
+    public static byte[]? GetBytes(ISnmpData data) => data is OctetString octets ? octets.Octets : null;
 }

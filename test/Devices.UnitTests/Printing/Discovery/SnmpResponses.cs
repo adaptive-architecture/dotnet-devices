@@ -1,7 +1,4 @@
 ﻿using System.Formats.Asn1;
-using DotNetSnmp.Asn1.Serialization;
-using DotNetSnmp.Asn1.SyntaxObjects;
-using DotNetSnmp.Common.Definitions;
 using Lextm.SharpSnmpLib;
 using Lextm.SharpSnmpLib.Messaging;
 
@@ -74,7 +71,7 @@ internal static class SnmpResponses
 
     public static Variable EndOfMibView(string oid) => new(oid, Absent(SnmpType.EndOfMibView));
 
-    public static Variable Null(string oid) => new(oid, DotNetSnmp.Asn1.SyntaxObjects.Null.Instance);
+    public static Variable Null(string oid) => new(oid, Lextm.SharpSnmpLib.Null.Instance);
 
     private static AbsentValue Absent(SnmpType typeCode)
     {
@@ -92,7 +89,7 @@ internal static class SnmpResponses
     }
 
     // Each marker is a context-specific tag with no content on the wire.
-    private sealed class AbsentValue : IAsnSerializable
+    private sealed class AbsentValue : ISnmpData
     {
         private readonly int _tagNumber;
 

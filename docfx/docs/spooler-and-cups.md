@@ -25,10 +25,10 @@ an IPP channel reports: the connection, the state messages, the raw attributes. 
 
 | What prints | Where it runs |
 | :--- | :--- |
-| IPP, raw TCP, SNMP and discovery | Every platform .NET 10 supports, Windows, Linux and macOS alike. |
-| The spooler: printer languages, PNG and JPEG | Every Windows .NET 10 supports, Server Core included, because `winspool.drv`, `gdi32` and `gdiplus` ship in-box on all of them. Not Nano Server, which has neither GDI nor a spooler. |
+| IPP, raw TCP, SNMP and discovery | Every platform .NET 11 supports, Windows, Linux and macOS alike. |
+| The spooler: printer languages, PNG and JPEG | Every Windows .NET 11 supports, Server Core included, because `winspool.drv`, `gdi32` and `gdiplus` ship in-box on all of them. Not Nano Server, which has neither GDI nor a spooler. |
 | The spooler: PDF, with `AdaptArch.Devices.Windows` | Windows 10, Windows 11, and Windows Server with the Desktop Experience. The engine is WinRT, so Windows Server 2012 R2 has none and Server Core is untested. A machine without it gets `PlatformNotSupportedException` and not a complaint about the file. |
-| The spooler: PDF, with `AdaptArch.Devices.Pdfium` | Every Windows the row above covers, Server Core and Server 2012 R2 included: PDFium is a native library the package carries and owes nothing to the installation. Not Nano Server, which has no spooler to print through. |
+| The spooler: PDF, with `AdaptArch.Devices.Pdfium` | Every Windows the row above covers, Server Core included: PDFium is a native library the package carries and owes nothing to the installation. Not Nano Server, which has no spooler to print through. |
 
 > [!NOTE]
 > Windows Protected Print Mode, which an administrator can turn on from Windows 11 24H2 and

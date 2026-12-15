@@ -1,6 +1,6 @@
 ﻿using System.Net;
 using System.Net.Sockets;
-using DotNetSnmp.Asn1.SyntaxObjects;
+using Lextm.SharpSnmpLib;
 using Microsoft.Extensions.Logging;
 
 namespace AdaptArch.Devices.Printing;

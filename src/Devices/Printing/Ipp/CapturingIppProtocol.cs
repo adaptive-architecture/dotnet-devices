@@ -74,6 +74,10 @@ internal sealed class CapturingIppProtocol : IIppProtocol
         _inner.WriteIppRequestAsync(ippRequestMessage, stream, cancellationToken);
 
     /// <inheritdoc />
+    public Task WriteIppRequestAsync(IIppRequestMessage ippRequestMessage, Stream stream, bool writeDocument, CancellationToken cancellationToken = default) =>
+        _inner.WriteIppRequestAsync(ippRequestMessage, stream, writeDocument, cancellationToken);
+
+    /// <inheritdoc />
     public Task WriteIppResponseAsync(IIppResponseMessage message, Stream stream, CancellationToken cancellationToken = default) =>
         _inner.WriteIppResponseAsync(message, stream, cancellationToken);
 }

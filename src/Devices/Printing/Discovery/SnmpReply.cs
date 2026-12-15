@@ -1,4 +1,4 @@
-﻿using DotNetSnmp.Asn1.SyntaxObjects;
+﻿using Lextm.SharpSnmpLib;
 
 namespace AdaptArch.Devices.Printing;
 

@@ -28,7 +28,7 @@ internal static class IppJobTemplateMapper
 
         if (!String.IsNullOrWhiteSpace(options.MediaSource))
         {
-            template.MediaSource = new MediaSource(options.MediaSource, true);
+            template.MediaSource = new MediaSource(options.MediaSource);
         }
 
         if (!String.IsNullOrWhiteSpace(options.OutputBin))
@@ -38,7 +38,7 @@ internal static class IppJobTemplateMapper
 
         if (options.ResolutionDpi is int dpi)
         {
-            template.PrinterResolution = new Resolution(dpi, dpi, ResolutionUnit.DotsPerInch, true);
+            template.PrinterResolution = new Resolution(dpi, dpi, ResolutionUnit.DotsPerInch);
         }
 
         if (options.PageRanges is { Count: > 0 } ranges)
@@ -49,7 +49,7 @@ internal static class IppJobTemplateMapper
                 pages.Add(new IppRange(range.Lower, range.Upper));
             }
 
-            template.PageRanges = [.. pages];
+            template.PageRanges = pages.ToArray();
         }
 
         return template;
@@ -61,7 +61,7 @@ internal static class IppJobTemplateMapper
     // dimensions in "media-size", which lives only there as well.
     private static void MapMedia(JobTemplateAttributes template, PrintOptions options)
     {
-        var size = String.IsNullOrWhiteSpace(options.MediaSize) ? (Media?)null : new Media(options.MediaSize, true, false);
+        var size = String.IsNullOrWhiteSpace(options.MediaSize) ? (Media?)null : new Media(options.MediaSize);
 
         // A name the printer knows describes stock it has loaded; a pair of numbers does not,
         // so the name wins and the dimensions are left out.
@@ -79,16 +79,19 @@ internal static class IppJobTemplateMapper
 
         if (!String.IsNullOrWhiteSpace(options.MediaType))
         {
-            col.MediaType = new MediaType(options.MediaType, true);
+            col.MediaType = new MediaType(options.MediaType);
         }
 
         if (dimensions is not null)
         {
             // media-size counts in hundredths of a millimetre, which is what PrintLength holds.
+            // A range whose bounds are equal is written as the integer the request needs.
+            var width = dimensions.Width.HundredthsOfMillimeter;
+            var height = dimensions.Height.HundredthsOfMillimeter;
             col.MediaSize = new MediaSize
             {
-                XDimension = dimensions.Width.HundredthsOfMillimeter,
-                YDimension = dimensions.Height.HundredthsOfMillimeter,
+                XDimension = new IppRange(width, width),
+                YDimension = new IppRange(height, height),
             };
         }
 

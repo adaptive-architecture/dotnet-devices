@@ -17,24 +17,24 @@ dotnetup dotnet pack
 
 ### Build on Linux and macOS
 
-`src/Devices.Windows` targets `net10.0-windows10.0.19041.0`, and the solution builds it on
+`src/Devices.Windows` targets `net11.0-windows10.0.19041.0`, and the solution builds it on
 every operating system. The project sets `EnableWindowsTargeting`, which makes the restore
 take the Windows reference packs from NuGet. Without that property the build stops with
 `NETSDK1100`, and the whole solution fails, not only that one project.
 
 The version in the target framework only selects the Windows SDK API surface to compile
-against; a bare `net10.0-windows` gives no WinRT projection, so `Windows.Data.Pdf` does not
+against; a bare `net11.0-windows` gives no WinRT projection, so `Windows.Data.Pdf` does not
 resolve. `SupportedOSPlatformVersion` keeps the minimum at the version that first shipped
 that engine, so a consumer on an older Windows 10 gets no CA1416 warning.
 
 The code compiles everywhere but runs on Windows only. The sample keeps its own
-operating-system conditions: on Linux and macOS it stays plain `net10.0`, it does not
+operating-system conditions: on Linux and macOS it stays plain `net11.0`, it does not
 reference the Windows package, and it leaves the spooler PDF hook unset.
 
 ## Test
 
 Tests run on Microsoft.Testing.Platform (MTP), opted in via `global.json`
-(`test.runner: Microsoft.Testing.Platform`) as required on .NET 10 SDK.
+(`test.runner: Microsoft.Testing.Platform`) as required on .NET 11 SDK.
 Test projects use `xunit.v3` (MTP v2 runner via
 `<UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>`)
 with coverage from the `coverlet.MTP` extension.

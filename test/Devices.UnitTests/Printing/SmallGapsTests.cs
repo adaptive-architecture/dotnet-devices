@@ -70,9 +70,10 @@ public class SmallGapsTests
 
         _ = await capturing.ReadIppRequestAsync(stream, cancellationToken);
         await capturing.WriteIppRequestAsync(inner.Request, stream, cancellationToken);
+        await capturing.WriteIppRequestAsync(inner.Request, stream, writeDocument: false, cancellationToken);
         await capturing.WriteIppResponseAsync(inner.Response, stream, cancellationToken);
 
-        Assert.Equal(["ReadIppRequest", "WriteIppRequest", "WriteIppResponse"], inner.Calls);
+        Assert.Equal(["ReadIppRequest", "WriteIppRequest", "WriteIppRequest(writeDocument: False)", "WriteIppResponse"], inner.Calls);
 
         // Only a response read is captured. A request this library never sends as a server
         // must not be mistaken for one.
@@ -153,6 +154,12 @@ public class SmallGapsTests
         public Task WriteIppRequestAsync(IIppRequestMessage ippRequestMessage, Stream stream, CancellationToken cancellationToken = default)
         {
             Calls.Add("WriteIppRequest");
+            return Task.CompletedTask;
+        }
+
+        public Task WriteIppRequestAsync(IIppRequestMessage ippRequestMessage, Stream stream, bool writeDocument, CancellationToken cancellationToken = default)
+        {
+            Calls.Add($"WriteIppRequest(writeDocument: {writeDocument})");
             return Task.CompletedTask;
         }
 

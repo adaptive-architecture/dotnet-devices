@@ -130,7 +130,7 @@ internal sealed class CupsSpoolerDriver : ISpoolerDriver
         // by position, and skipping an entry with a filter would shift every one after it.
         for (var i = 0; i < attributes.Length; i++)
         {
-            if (String.IsNullOrWhiteSpace(attributes[i].PrinterName))
+            if (String.IsNullOrWhiteSpace(attributes[i].PrinterName.OrNull()))
             {
                 continue;
             }
@@ -139,7 +139,7 @@ internal sealed class CupsSpoolerDriver : ISpoolerDriver
             // falling back to the server.
             var isDefault = userDefault is null
                 ? (IppRawAttributes.ReadInteger(raw, i, "printer-type") & PrinterTypeDefault) is > 0
-                : String.Equals(userDefault, attributes[i].PrinterName, StringComparison.Ordinal);
+                : String.Equals(userDefault, attributes[i].PrinterName.OrNull(), StringComparison.Ordinal);
             printers.Add(MapDiscovered(attributes[i], IppRawAttributes.ReadText(raw, i, "device-uri"), isDefault));
         }
 
@@ -151,11 +151,11 @@ internal sealed class CupsSpoolerDriver : ISpoolerDriver
     // host name it believes it has, which is often not one the client can reach.
     private DiscoveredPrinter MapDiscovered(PrinterDescriptionAttributes attributes, string? deviceUri, bool isDefault)
     {
-        var name = attributes.PrinterName!;
+        var name = attributes.PrinterName.OrNull()!;
         var id = IdFor(name);
-        PrinterInfo info = new(id, attributes.PrinterInfo ?? name)
+        PrinterInfo info = new(id, attributes.PrinterInfo.OrNull() ?? name)
         {
-            Location = attributes.PrinterLocation,
+            Location = attributes.PrinterLocation.OrNull(),
             IsDefault = isDefault,
         };
         return new DiscoveredPrinter(id, EndpointFor(name), info)

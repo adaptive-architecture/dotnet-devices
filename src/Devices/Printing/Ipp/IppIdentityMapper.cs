@@ -25,11 +25,11 @@ internal static class IppIdentityMapper
 
         // The wire form is "urn:uuid:<36 characters>", and the mDNS TXT form is the bare
         // UUID, so both are normalised to the same text or the two never match.
-        var uuid = PrinterId.TryParseDeviceUuid(attributes.PrinterUUID, out var parsed)
+        var uuid = PrinterId.TryParseDeviceUuid(attributes.PrinterUUID.OrNull(), out var parsed)
             ? parsed.ToString("D")
             : null;
 
-        _ = Ieee1284DeviceId.TryParse(attributes.PrinterDeviceId, out var deviceId);
+        _ = Ieee1284DeviceId.TryParse(attributes.PrinterDeviceId.OrNull(), out var deviceId);
 
         return new PrinterIdentity
         {
@@ -38,9 +38,9 @@ internal static class IppIdentityMapper
             Manufacturer = deviceId.Manufacturer,
             Model = deviceId.Model,
             CommandSets = deviceId.CommandSets,
-            MakeAndModel = attributes.PrinterMakeAndModel,
-            Name = attributes.PrinterMakeAndModel ?? attributes.PrinterName,
-            Location = attributes.PrinterLocation,
+            MakeAndModel = attributes.PrinterMakeAndModel.OrNull(),
+            Name = attributes.PrinterMakeAndModel.OrNull() ?? attributes.PrinterName.OrNull(),
+            Location = attributes.PrinterLocation.OrNull(),
         };
     }
 }

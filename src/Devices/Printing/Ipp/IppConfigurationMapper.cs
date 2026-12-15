@@ -44,17 +44,20 @@ internal static class IppConfigurationMapper
             return null;
         }
 
-        if (media.MediaTopMargin is null && media.MediaBottomMargin is null
-            && media.MediaLeftMargin is null && media.MediaRightMargin is null)
+        var top = media.MediaTopMargin.OrNull();
+        var bottom = media.MediaBottomMargin.OrNull();
+        var left = media.MediaLeftMargin.OrNull();
+        var right = media.MediaRightMargin.OrNull();
+        if (top is null && bottom is null && left is null && right is null)
         {
             return null;
         }
 
         return new MediaMargins(
-            PrintLength.FromHundredthsOfMillimeter(media.MediaTopMargin ?? 0),
-            PrintLength.FromHundredthsOfMillimeter(media.MediaBottomMargin ?? 0),
-            PrintLength.FromHundredthsOfMillimeter(media.MediaLeftMargin ?? 0),
-            PrintLength.FromHundredthsOfMillimeter(media.MediaRightMargin ?? 0));
+            PrintLength.FromHundredthsOfMillimeter(top ?? 0),
+            PrintLength.FromHundredthsOfMillimeter(bottom ?? 0),
+            PrintLength.FromHundredthsOfMillimeter(left ?? 0),
+            PrintLength.FromHundredthsOfMillimeter(right ?? 0));
     }
 
     public static PrinterConfiguration Map(PrinterId id, PrinterDescriptionAttributes? attributes, IIppResponseMessage? raw)
@@ -64,32 +67,32 @@ internal static class IppConfigurationMapper
             return new PrinterConfiguration(id);
         }
 
-        var mediaSizes = ReadMedia(attributes.MediaSupported);
+        var mediaSizes = ReadMedia(attributes.MediaSupported.OrNull());
 
         // An unsent attribute stays null: "not reported" is not "not supported".
         return new PrinterConfiguration(id)
         {
-            SupportsColor = attributes.ColorSupported,
-            SupportsDuplex = HasDuplex(attributes.SidesSupported),
-            SupportsPageRanges = attributes.PageRangesSupported,
+            SupportsColor = attributes.ColorSupported.OrNull(),
+            SupportsDuplex = HasDuplex(attributes.SidesSupported.OrNull()),
+            SupportsPageRanges = attributes.PageRangesSupported.OrNull(),
             MediaSizes = mediaSizes,
             // IPP reports no Windows paper number, so every entry carries the name only.
             Media = mediaSizes.ConvertAll(static name => new PrinterMedia(name, null)),
-            MediaSources = ReadMediaSources(attributes.MediaSourceSupported),
-            MediaTypes = ReadNames(attributes.MediaTypeSupported?.Select(static type => type.Value)),
-            OutputBins = ReadNames(attributes.OutputBinSupported?.Select(static bin => bin.Value)),
-            Qualities = ReadQualities(attributes.PrintQualitySupported),
-            NumberUpValues = ReadNumberUp(attributes.NumberUpSupported),
-            DefaultMediaSize = attributes.MediaDefault?.Value,
+            MediaSources = ReadMediaSources(attributes.MediaSourceSupported.OrNull()),
+            MediaTypes = ReadNames(attributes.MediaTypeSupported.OrNull()?.Select(static type => type.Value)),
+            OutputBins = ReadNames(attributes.OutputBinSupported.OrNull()?.Select(static bin => bin.Value)),
+            Qualities = ReadQualities(attributes.PrintQualitySupported.OrNull()),
+            NumberUpValues = ReadNumberUp(attributes.NumberUpSupported.OrNull()),
+            DefaultMediaSize = attributes.MediaDefault.OrNull()?.Value,
             // SharpIppNext does not carry "media-source-default", so it is read raw.
             DefaultMediaSource = IppRawAttributes.ReadText(raw, 0, "media-source-default"),
-            DefaultMediaMargins = ReadMargins(attributes.MediaColDefault),
-            DefaultOrientation = MapOrientation(attributes.OrientationRequestedDefault),
-            DefaultResolutionDpi = ReadDpi(attributes.PrinterResolutionDefault),
-            SupportedResolutionsDpi = ReadResolutions(attributes.PrinterResolutionSupported),
-            SupportedDocumentFormats = ReadFormats(attributes.DocumentFormatSupported),
-            SupportedOrientations = ReadOrientations(attributes.OrientationRequestedSupported),
-            SupportedScalings = ReadScalings(attributes.PrintScalingSupported),
+            DefaultMediaMargins = ReadMargins(attributes.MediaColDefault?.GetValueOrDefault()),
+            DefaultOrientation = MapOrientation(attributes.OrientationRequestedDefault.OrNull()),
+            DefaultResolutionDpi = ReadDpi(attributes.PrinterResolutionDefault.OrNull()),
+            SupportedResolutionsDpi = ReadResolutions(attributes.PrinterResolutionSupported.OrNull()),
+            SupportedDocumentFormats = ReadFormats(attributes.DocumentFormatSupported.OrNull()),
+            SupportedOrientations = ReadOrientations(attributes.OrientationRequestedSupported.OrNull()),
+            SupportedScalings = ReadScalings(attributes.PrintScalingSupported.OrNull()),
             // SharpIppNext models none of the "pwg-raster-*" attributes, nor "urf-supported",
             // so they are read raw.
             PwgRasterTypes = IppRawAttributes.ReadKeywords(raw, 0, "pwg-raster-document-type-supported"),
@@ -249,7 +252,7 @@ internal static class IppConfigurationMapper
     private static bool? HasDuplex(Sides[]? sides) =>
         sides is null ? null : sides.Any(side => side.Value?.StartsWith("two-sided", StringComparison.Ordinal) == true);
 
-    private static List<string> ReadFormats(string[]? formats)
+    private static List<string> ReadFormats(DocumentFormat[]? formats)
     {
         if (formats is null || formats.Length == 0)
         {
@@ -257,7 +260,8 @@ internal static class IppConfigurationMapper
         }
 
         return formats
-            .Where(format => !String.IsNullOrWhiteSpace(format))
+            .Select(static format => format.Value)
+            .Where(static format => !String.IsNullOrWhiteSpace(format))
             .ToList();
     }
 

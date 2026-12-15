@@ -29,9 +29,9 @@ public class IppScalingMapperTests
     [InlineData("none", PrintScaling.None)]
     [InlineData("NONE", PrintScaling.None)]
     public void Map_ReadsTheKeyword(string keyword, PrintScaling expected) =>
-        Assert.Equal(expected, IppScalingMapper.Map(new IppScaling(keyword, true)));
+        Assert.Equal(expected, IppScalingMapper.Map(new IppScaling(keyword)));
 
     [Fact]
     public void Map_IgnoresAKeywordTheLibraryDoesNotModel() =>
-        Assert.Null(IppScalingMapper.Map(new IppScaling("shrink-to-fit", true)));
+        Assert.Null(IppScalingMapper.Map(new IppScaling("shrink-to-fit")));
 }

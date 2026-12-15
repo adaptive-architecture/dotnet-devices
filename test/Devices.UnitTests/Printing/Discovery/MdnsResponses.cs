@@ -42,7 +42,7 @@ internal static class MdnsResponses
         if (address is not null)
         {
             var parsed = IPAddress.Parse(address);
-            AddressRecord record = parsed.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork
+            Makaretu.Dns.AddressRecord record = parsed.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork
                 ? new ARecord()
                 : new AAAARecord();
             record.Name = target;

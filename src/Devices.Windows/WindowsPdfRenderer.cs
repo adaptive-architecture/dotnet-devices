@@ -30,8 +30,8 @@ internal static class WindowsPdfRenderer
         // for: a machine with no engine fails at the call.
         ArgumentNullException.ThrowIfNull(pdf);
 
-        // The version is checked, and not only the platform: .NET 10 still supports Windows
-        // Server 2012 R2, which has no such engine, and a Server Core install may have none
+        // The version is checked, and not only the platform: .NET 11 still starts on Windows
+        // Server 2012 R2, unsupported and with no such engine, and a Server Core install may have none
         // either. Without this the WinRT activation fails inside the render below, where the
         // catch blames the file.
         if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 10240))

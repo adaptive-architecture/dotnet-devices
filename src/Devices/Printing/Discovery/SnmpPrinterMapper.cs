@@ -1,6 +1,5 @@
 ﻿using System.Linq;
-using DotNetSnmp.Asn1.Serialization;
-using DotNetSnmp.Asn1.SyntaxObjects;
+using Lextm.SharpSnmpLib;
 
 namespace AdaptArch.Devices.Printing;
 
@@ -56,7 +55,7 @@ internal static class SnmpPrinterMapper
         IReadOnlyList<Variable> scalars,
         IReadOnlyList<Variable> supplies)
     {
-        Dictionary<string, IAsnSerializable> values = new(StringComparer.Ordinal);
+        Dictionary<string, ISnmpData> values = new(StringComparer.Ordinal);
         foreach (var variable in scalars.Where(variable => !SnmpValues.IsAbsent(variable.Data)))
         {
             values.TryAdd(variable.Id.Oid, variable.Data);
@@ -81,7 +80,7 @@ internal static class SnmpPrinterMapper
 
     private static PrinterStatus CreateStatus(
         PrinterId id,
-        Dictionary<string, IAsnSerializable> values,
+        Dictionary<string, ISnmpData> values,
         IReadOnlyList<Variable> supplies)
     {
         var state = MapState(GetNumber(values, PrinterMibOids.PrinterStatus));
@@ -318,9 +317,9 @@ internal static class SnmpPrinterMapper
             ? oid[(column.Length + 1)..]
             : null;
 
-    private static string? GetText(Dictionary<string, IAsnSerializable> values, string oid) =>
+    private static string? GetText(Dictionary<string, ISnmpData> values, string oid) =>
         values.TryGetValue(oid, out var data) ? SnmpValues.GetText(data) : null;
 
-    private static long? GetNumber(Dictionary<string, IAsnSerializable> values, string oid) =>
+    private static long? GetNumber(Dictionary<string, ISnmpData> values, string oid) =>
         values.TryGetValue(oid, out var data) ? SnmpValues.GetNumber(data) : null;
 }
