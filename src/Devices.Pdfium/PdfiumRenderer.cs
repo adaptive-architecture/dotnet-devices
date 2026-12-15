@@ -379,13 +379,18 @@ internal static partial class PdfiumRenderer
             {
                 var flags = smoothing ? PrintingFlags : PrintingFlags | NoSmoothingFlags;
                 var saved = SaveDC(deviceContext);
-                if (saved == 0 || !OffsetViewportOrgEx(deviceContext, target.X, target.Y, IntPtr.Zero))
+                if (saved == 0)
                 {
-                    throw new InvalidOperationException($"The printer device context could not be moved to draw the PDF page {number}.");
+                    throw new InvalidOperationException($"The printer device context could not be saved to draw the PDF page {number}.");
                 }
 
                 try
                 {
+                    if (!OffsetViewportOrgEx(deviceContext, target.X, target.Y, IntPtr.Zero))
+                    {
+                        throw new InvalidOperationException($"The printer device context could not be moved to draw the PDF page {number}.");
+                    }
+
                     // The page is drawn at the origin, which is moved to the target instead: a
                     // page with transparency is drawn into a bitmap the size of the target and
                     // pasted at the origin, and PDFium crops it by any start it is given.
