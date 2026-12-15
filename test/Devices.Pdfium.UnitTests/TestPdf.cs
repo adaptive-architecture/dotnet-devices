@@ -20,6 +20,18 @@ internal static class TestPdf
     public static byte[] RedSquare() => Build("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 72 72] /Contents 4 0 R >>", "1 0 0 rg 0 0 72 72 re f");
 
     /// <summary>
+    /// One page of four inches by two, filled with half-transparent black.
+    /// </summary>
+    /// <remarks>
+    /// The transparency is what makes PDFium draw the page into a device context as one
+    /// bitmap, which is how a label exported by Labelary arrives.
+    /// </remarks>
+    public static byte[] Translucent() => Build(
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 288 144] /Contents 4 0 R /Group << /S /Transparency >> "
+            + "/Resources << /ExtGState << /G << /ca 0.5 /BM /Multiply >> >> >> >>",
+        "/G gs 0 g 0 0 288 144 re f");
+
+    /// <summary>
     /// One page of four inches by two, with a barcode on it and nothing else.
     /// </summary>
     /// <remarks>

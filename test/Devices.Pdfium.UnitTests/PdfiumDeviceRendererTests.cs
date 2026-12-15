@@ -112,6 +112,23 @@ public class PdfiumDeviceRendererTests
         Assert.False(records.Any(record => record.CarriesPixels), $"A bitmap among the records {types}.");
     }
 
+    // PDFium draws a page with transparency into a bitmap and pastes it at the origin of the
+    // device context, cropped by any start it was given: the page must still cover its target.
+    [Fact]
+    public async Task Draw_OnWindows_APageWithTransparency_CoversItsTargetWhole()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("Only Windows has GDI device contexts.");
+            return;
+        }
+
+        using var document = await Renderer.OpenAsync(TestPdf.Translucent(), Context(null), TestContext.Current.CancellationToken);
+        var bounds = Metafile.Bounds(deviceContext => document.Draw(deviceContext, 0, new ImageRectangle(300, 200, 600, 400), 0, true));
+
+        Assert.Equal((300, 200, 899, 599), bounds);
+    }
+
     private static PrintConversionContext Context(PrintOptions? options) =>
         new(PrinterContentTypes.Pdf, PrinterContentTypes.Emf, PrintConversionContext.DefaultDpi, options?.PageRanges, "queue")
         {
@@ -152,6 +169,32 @@ internal static partial class Metafile
     [SupportedOSPlatform("windows")]
     internal static List<MetafileRecord> Record(Action<nint> draw)
     {
+        var bytes = Draw(draw);
+        List<MetafileRecord> records = [];
+        for (var offset = 0; offset + 8 <= bytes.Length;)
+        {
+            var type = BitConverter.ToUInt32(bytes, offset);
+            var size = (int)BitConverter.ToUInt32(bytes, offset + 4);
+            var pixels = PixelRecords.Contains(type)
+                || (Blits.Contains(type) && size >= SourceBitsSizeOffset + 4 && BitConverter.ToUInt32(bytes, offset + SourceBitsSizeOffset) > 0);
+            records.Add(new MetafileRecord(type, pixels));
+            offset += size;
+        }
+
+        return records;
+    }
+
+    // The rclBounds of the header: the inclusive device rectangle everything drawn covers.
+    [SupportedOSPlatform("windows")]
+    internal static (int Left, int Top, int Right, int Bottom) Bounds(Action<nint> draw)
+    {
+        var bytes = Draw(draw);
+        return (BitConverter.ToInt32(bytes, 8), BitConverter.ToInt32(bytes, 12), BitConverter.ToInt32(bytes, 16), BitConverter.ToInt32(bytes, 20));
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static byte[] Draw(Action<nint> draw)
+    {
         var deviceContext = CreateEnhMetaFile(0, null, 0, null);
         Assert.NotEqual(0, deviceContext);
         draw(deviceContext);
@@ -160,19 +203,7 @@ internal static partial class Metafile
         {
             var bytes = new byte[GetEnhMetaFileBits(metafile, 0, null)];
             _ = GetEnhMetaFileBits(metafile, (uint)bytes.Length, bytes);
-
-            List<MetafileRecord> records = [];
-            for (var offset = 0; offset + 8 <= bytes.Length;)
-            {
-                var type = BitConverter.ToUInt32(bytes, offset);
-                var size = (int)BitConverter.ToUInt32(bytes, offset + 4);
-                var pixels = PixelRecords.Contains(type)
-                    || (Blits.Contains(type) && size >= SourceBitsSizeOffset + 4 && BitConverter.ToUInt32(bytes, offset + SourceBitsSizeOffset) > 0);
-                records.Add(new MetafileRecord(type, pixels));
-                offset += size;
-            }
-
-            return records;
+            return bytes;
         }
         finally
         {

@@ -277,6 +277,20 @@ internal static partial class PdfiumRenderer
     [SupportedOSPlatform("windows")]
     private static partial int RenderPageToDevice(nint deviceContext, nint page, int startX, int startY, int sizeX, int sizeY, int rotate, int flags);
 
+    [LibraryImport("gdi32.dll")]
+    [SupportedOSPlatform("windows")]
+    private static partial int SaveDC(nint deviceContext);
+
+    [LibraryImport("gdi32.dll")]
+    [SupportedOSPlatform("windows")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool RestoreDC(nint deviceContext, int savedState);
+
+    [LibraryImport("gdi32.dll")]
+    [SupportedOSPlatform("windows")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool OffsetViewportOrgEx(nint deviceContext, int x, int y, nint previous);
+
     // PDFium writes blue, green, red; both encoders read red, green, blue. The green stays
     // where it is, so only the two outer octets of each pixel move.
     private static void SwapBlueAndRed(byte[] pixels)
@@ -364,9 +378,30 @@ internal static partial class PdfiumRenderer
             try
             {
                 var flags = smoothing ? PrintingFlags : PrintingFlags | NoSmoothingFlags;
-                if (RenderPageToDevice(deviceContext, page.__Instance, target.X, target.Y, target.Width, target.Height, quarterTurns, flags) == 0)
+                var saved = SaveDC(deviceContext);
+                if (saved == 0)
                 {
-                    throw new InvalidOperationException($"PDFium could not draw the PDF page {number} into the printer device context.");
+                    throw new InvalidOperationException($"The printer device context could not be saved to draw the PDF page {number}.");
+                }
+
+                try
+                {
+                    if (!OffsetViewportOrgEx(deviceContext, target.X, target.Y, IntPtr.Zero))
+                    {
+                        throw new InvalidOperationException($"The printer device context could not be moved to draw the PDF page {number}.");
+                    }
+
+                    // The page is drawn at the origin, which is moved to the target instead: a
+                    // page with transparency is drawn into a bitmap the size of the target and
+                    // pasted at the origin, and PDFium crops it by any start it is given.
+                    if (RenderPageToDevice(deviceContext, page.__Instance, 0, 0, target.Width, target.Height, quarterTurns, flags) == 0)
+                    {
+                        throw new InvalidOperationException($"PDFium could not draw the PDF page {number} into the printer device context.");
+                    }
+                }
+                finally
+                {
+                    _ = RestoreDC(deviceContext, saved);
                 }
             }
             finally
